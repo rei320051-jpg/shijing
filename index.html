@@ -1,0 +1,148 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101714"><meta name="shijing-api" content="https://shijing-321681-12-1498376382.sh.run.tcloudbase.com"><title>拾镜 · 粗剪工作室</title><link rel="stylesheet" href="./style.css?v=1.12"><script defer src="./app.js?v=1.12"></script></head>
+<body><header><a class="brand" href="./"><span class="mark" aria-hidden="true">◩</span> 拾镜</a><span class="bar"></span><span class="studio">粗剪工作室</span><nav><select id="projects" aria-label="切换本机项目"></select><button id="new">新项目</button><button id="tutorial">教程</button></nav></header>
+<main>
+<section id="welcome"><div class="welcome-copy"><p class="eyebrow">拾镜 · 视频编辑</p><h1>把拍下的片段，<br>剪成你的故事。</h1><p>选入照片，自动生成可编辑的短片。也可以导入视频，写下故事，让拾镜帮你挑镜头。</p><div class="actions"><button class="primary" id="start">创建剪辑项目 ↗</button><button id="demo">打开示例短片</button></div></div><div class="poster" aria-label="示例短片《雨停之前》的画面"><div class="poster-image"></div><div class="poster-label">雨停之前 <small>生成影像示例</small></div></div></section>
+<div id="work" hidden>
+<div class="title"><div><p class="eyebrow">剪辑项目</p><h1 id="projectTitle">新短片</h1></div><button id="undo">撤销上一步</button></div>
+<div id="mobileWorkNav" role="navigation" aria-label="剪辑工作区">
+  <button type="button" data-work-tab="materials" aria-current="true">素材</button>
+  <button type="button" data-work-tab="edit">剪辑</button>
+  <button type="button" data-work-tab="export">导出</button>
+</div>
+<div class="columns"><section class="left" data-work-pane="materials"><div class="panel"><div class="heading"><h2>素材库</h2><label class="upload" for="files">＋ 添加照片或视频</label><input type="file" id="files" multiple accept="video/*,image/jpeg,image/png,image/webp,image/heic,image/heif,.mov,.mkv,.webm,.heic,.heif"></div><p id="assetSummary" class="muted"></p><div id="assets"></div><details id="library"><summary>查找原始片段</summary><div class="inputrow"><input id="search" placeholder="搜索画面、台词或声音" aria-label="搜索片段"><button id="find">检索</button></div><div class="results" id="results"></div></details></div>
+<div class="panel"><div class="heading"><h2>创作意图</h2></div><label for="intent">你希望这条短片讲什么？</label><textarea id="intent" placeholder="纯照片可留空，按导入顺序剪辑。例如：先看排练，最后保留台词“谢谢大家”"></textarea><div class="inputrow"><label for="duration">目标时长</label><input id="duration" type="number" value="30" min="1" max="120"><span>秒</span><button class="primary" id="plan">本地粗剪</button></div><p class="muted">AI粗剪会将创作要求、候选镜头代表帧、声音标签、台词和时间码发送至云端。原视频保存在工作站。</p><button id="cloudPlan">AI粗剪</button></div>
+<div class="panel">
+  <div class="heading"><h2>节奏模板</h2><label class="upload" for="musicFile">＋ 导入配乐</label><input id="musicFile" type="file" hidden accept="audio/*,.m4a,.mp3,.wav,.flac,.ogg"></div>
+  <p id="musicName" class="muted"></p>
+  <div class="actions">
+    <button id="calm">舒缓回顾</button><button id="fast">节奏快剪</button>
+    <button id="clearMusic" hidden>移除配乐</button>
+  </div>
+  <label><input id="smoothRhythm" type="checkbox" checked> 自动曲线变速</label>
+  <details id="musicSettings" hidden><summary>配乐裁切和音量</summary>
+    <form id="musicForm">
+      <div class="parameter-grid">
+        <label>配乐入点（秒）<input id="musicIn" type="number" min="0" step=".001" required></label>
+        <label>配乐出点（秒）<input id="musicOut" type="number" min=".25" step=".001" required></label>
+        <label>音量（%）<input id="musicVolume" type="number" min="0" max="100" required></label>
+        <label><span><input id="musicLoop" type="checkbox" checked> 循环使用选段</span></label>
+      </div>
+      <div class="actions"><button type="button" id="playMusic">试听选段</button><button type="submit">保存配乐</button></div>
+      <audio id="musicPlayer" preload="none"></audio>
+    </form>
+  </details>
+  <details class="beat-controls"><summary>手动踩点</summary>
+    <div class="actions"><label>时间（秒） <input id="beatSecond" type="number" min="0" max="120" step=".01" value="0"></label>
+      <button id="addBeat">添加</button><button id="markPlayhead">取当前预览时间</button></div>
+    <div id="beatList" class="actions"></div>
+  </details>
+  <details class="beat-controls"><summary>复用镜头效果模板</summary>
+    <div class="actions"><button id="downloadTemplate">保存当前效果</button>
+      <label class="upload" for="templateFile">应用模板</label><input id="templateFile" type="file" accept=".json"></div>
+  </details>
+</div>
+<div class="panel"><div class="heading"><h2>调整剪辑</h2></div>
+  <div class="actions"><button id="speech">口播粗剪</button><button id="narration">讲解＋展示</button></div>
+  <p id="narrationSummary" class="muted" hidden></p>
+  <div class="inputrow"><input id="instruction" placeholder="例如：开头短一点，结尾别动" aria-label="修改要求"><button id="refine">应用</button></div>
+</div></section>
+<section class="right"><div data-work-pane="edit"><div class="panel preview"><div class="heading"><h2>剪辑预览</h2><span id="playing" class="muted"></span></div><div class="screen"><video id="viewer" playsinline controls preload="metadata"></video><span id="emptyScreen">添加素材后可预览画面</span></div><div class="playerbar"><button id="play">▶ 连播时间线</button><span class="muted" id="total"></span></div></div>
+<div class="panel"><div class="heading"><h2>镜头时间线</h2><span id="count" class="muted"></span></div><div id="shots"></div></div>
+<div class="panel">
+  <div class="heading"><h2>叠加轨道</h2></div>
+  <div class="actions"><button id="addVideoLayer">＋ 视频或照片</button><button id="addCaptionLayer">＋ 字幕</button></div>
+  <div id="layers"></div>
+</div>
+<div class="panel">
+  <div class="heading"><h2>调色</h2><label class="upload" for="lutFile">＋ 导入 3D LUT</label><input id="lutFile" type="file" accept=".cube"></div>
+  <div class="actions"><span id="lutName" class="muted"></span><button id="clearLut" hidden>移除 LUT</button></div>
+  <details id="scope"><summary>示波器</summary>
+    <label for="scopeMode">显示方式</label>
+    <select id="scopeMode"><option value="luma">亮度波形</option><option value="rgb">RGB 波形</option><option value="vector">矢量示波器</option></select>
+    <canvas id="waveform" width="256" height="100" aria-label="当前预览画面的示波器"></canvas>
+  </details>
+</div>
+</div><div data-work-pane="export">
+<div class="panel"><div class="heading"><h2>导出成片</h2></div><div class="actions"><select id="aspect" aria-label="成片比例"><option value="portrait">竖屏 9∶16</option><option value="wide">横屏 16∶9</option></select><select id="resolution" aria-label="输出分辨率"><option value="720">720p</option><option value="1080">1080p</option></select><label><input type="checkbox" id="captions" checked> 包含识别字幕</label><button class="primary" id="export">导出 MP4 ↗</button></div><div id="exported" class="actions"></div></div>
+<details class="project-actions"><summary>项目管理</summary>
+  <div class="actions"><label><input id="touchFeedback" type="checkbox"> 演示时显示点击位置</label>
+  <button id="discard">删除当前项目与素材副本</button></div>
+</details></div></section></div></div>
+</main><div id="notice" role="status" aria-live="polite" hidden></div>
+<dialog id="tutorialDialog" aria-labelledby="tutorialHeading">
+  <div class="heading"><h2 id="tutorialHeading">拾镜使用教程</h2><button id="closeTutorial">关闭</button></div>
+  <div class="actions"><button id="tutorialDemo">打开示例项目</button></div>
+  <details open><summary>用照片做一条短片</summary>
+    <ol><li>创建项目，按想要的顺序一次添加照片，等自动粗剪完成。</li>
+      <li>打开「舒缓回顾」或「节奏快剪」，可以用内置配乐，也可以导入后裁切自己的配乐。</li>
+      <li>预览成片，用镜头工具调序或裁切，然后选横屏或竖屏导出。</li></ol>
+    <button data-tutorial-jump="assetSummary">前往素材库</button>
+  </details>
+  <details><summary>用台词安排展示画面</summary>
+    <ol><li>添加带清晰讲话的原片，以及可以用来展示的照片或视频。</li>
+      <li>在「讲解＋展示」里指定用途，或让拾镜自动决定。</li>
+      <li>点展示轨片段可以换素材。保留「随讲解镜头移动」时，主轨调序后展示片段也会跟随。</li></ol>
+    <button data-tutorial-jump="narration">前往讲解剪辑</button>
+  </details>
+  <details><summary>手动对齐切点和加关键帧</summary>
+    <ol><li>暂停在想对齐的时间。选「片尾对齐」裁切指定镜头，或在「手动踩点」取当前预览时间。</li>
+      <li>用镜头的「关键帧」改变位置、大小、旋转或透明度，选相应帧也可直接拖动画面。</li>
+      <li>用「变速与效果」加曲线变速或叠化，再渲染预览确认节奏。</li></ol>
+    <button data-tutorial-jump="shots">前往主轨</button>
+  </details>
+  <details><summary>做抠像、调色和导出</summary>
+    <ol><li>在叠加轨添加视频或照片，选择绿幕、AI 视频抠像，或为静帧选定原片时间。</li>
+      <li>按相机设置选择 Log 还原，也可以导入 .cube LUT 并在预览中查看示波器。</li>
+      <li>选择尺寸与字幕选项，导出 MP4，并播放下载的文件确认声音和字幕。</li></ol>
+    <button data-tutorial-jump="addVideoLayer">前往叠加轨</button>
+  </details>
+</dialog>
+<dialog id="layerDialog"><form id="layerForm">
+  <div class="heading"><h2 id="layerHeading">编辑叠加轨道</h2><button type="button" id="closeLayer">关闭</button></div>
+  <div id="videoLayerFields" class="parameter-grid">
+    <label>素材<select id="layerSource"></select></label>
+    <label>视频轨道<input id="layerTrack" type="number" min="2" max="10" step="1"></label>
+    <label>蒙版与主体效果<select id="layerMask"><option value="rect">矩形</option><option value="circle">椭圆</option><option value="diamond">菱形</option><option value="green">绿幕抠像</option><option value="subject">AI 主体抠图（静帧）</option><option value="subject_motion">AI 视频抠像</option><option value="subject_blur">AI 主体背景虚化</option></select></label>
+    <label>混合方式<select id="layerBlend"><option value="normal">正常</option><option value="screen">滤色</option><option value="multiply">正片叠底</option></select></label>
+    <label>画面填充<select id="layerFit"><option value="contain">完整显示</option><option value="cover">填满图层</option></select></label>
+    <label>叠加原声音量（%）<input id="layerVolume" type="number" min="0" max="100"></label>
+    <label id="blurControl" hidden>背景虚化强度（%）<input id="layerBlur" type="number" min="0" max="100" value="60"></label>
+  </div>
+  <details id="stillSourceFields" hidden>
+    <summary>选择抠像的定格帧</summary>
+    <div class="actions">
+      <label>原片时间（秒） <input id="stillSourceTime" type="number" step=".001" placeholder="代表帧"></label>
+      <button type="button" id="loadStillSource">打开源片预览</button>
+      <button type="button" id="takeStillPlayhead" disabled>使用当前画面</button>
+    </div>
+    <video id="stillSourcePlayer" playsinline muted controls preload="none" hidden></video>
+  </details>
+  <p id="narrationLink" hidden><label><input id="followNarration" type="checkbox"> 随讲解镜头移动</label> <span id="linkedWords" class="muted"></span></p>
+  <label id="captionLayerFields">字幕内容<textarea id="layerText" maxlength="160"></textarea></label>
+  <div id="shotPositionEditor" hidden>
+    <label for="activePosition">构图预览</label><select id="activePosition"></select>
+    <div id="shotPositionStage" class="position-stage" aria-label="拖动画面以调整当前关键帧的位置">
+      <img id="shotPositionImage" alt="" draggable="false">
+    </div>
+  </div>
+  <div class="parameter-grid">
+    <label id="layerStartField">开始（秒）<input id="layerStart" type="number" min="0" max="14400" step=".001" required></label>
+    <label id="layerLengthField">时长（秒）<input id="layerLength" type="number" min=".1" max="120" step=".001" required></label>
+    <label>水平位置（%）<input id="layerX" type="number" min="0" max="100" required></label>
+    <label>垂直位置（%）<input id="layerY" type="number" min="0" max="100" required></label>
+    <label>大小（%）<input id="layerSize" type="number" min="10" max="100" required></label>
+    <label>不透明度（%）<input id="layerOpacity" type="number" min="0" max="100" required></label>
+    <label>旋转（度）<input id="layerRotation" type="number" min="-720" max="720" step="1" value="0" required></label>
+  </div>
+  <details id="layerKeyframeDetails"><summary>关键帧</summary>
+    <div id="layerKeyframes"></div><button type="button" id="appendKeyframe">＋ 添加关键帧</button>
+  </details>
+  <div class="actions"><button class="primary" type="submit">保存</button><button type="button" id="removeLayer">移除图层</button></div>
+</form></dialog>
+<dialog id="narrationDialog"><form id="narrationForm">
+  <div class="heading"><h2>讲解和展示素材</h2><button type="button" id="closeNarration">关闭</button></div>
+  <p class="muted">拾镜根据识别出的台词保留讲解原声，并为合适的语句挑选静音展示画面。你也可以指定素材用途。</p>
+  <div id="narrationRoles"></div>
+  <button class="primary" type="submit">生成讲解片</button>
+</form></dialog>
+<dialog id="pairDialog"><div class="heading"><h2>手机接力剪辑</h2><button id="pairClose">关闭</button></div><p>手机和电脑连接同一局域网，扫码打开当前项目。</p><img id="qr" width="250" height="250" alt="手机连接二维码"></dialog><dialog id="picker"><div class="heading"><h2>替换镜头</h2><button id="close">关闭</button></div><div class="inputrow"><input id="altSearch" placeholder="按创作意图找候选片段" aria-label="候选片段搜索"><button id="altFind">查找</button></div><video id="altPlayer" hidden playsinline controls preload="metadata"></video><div id="alternatives" class="results"></div></dialog></body></html>
