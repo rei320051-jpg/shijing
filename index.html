@@ -1,16 +1,17 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f3f0e9"><meta name="shijing-api" content="https://shijing-321681-12-1498376382.sh.run.tcloudbase.com"><title>拾镜 · 剪辑工作台</title><link rel="stylesheet" href="./style.css?v=1.13"><script defer src="./app.js?v=1.13"></script></head>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f3f0e9"><meta name="shijing-api" content="https://shijing-321681-12-1498376382.sh.run.tcloudbase.com"><title>拾镜 · 剪辑工作台</title><link rel="stylesheet" href="./style.css?v=1.14"><script defer src="./app.js?v=1.13"></script></head>
 <body><header><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>拾镜</a><nav><select id="projects" aria-label="切换当前浏览器的项目"></select><button id="new">新项目</button><button id="tutorial">使用帮助</button></nav></header>
 <main>
 <section id="welcome" aria-labelledby="welcomeHeading">
   <div class="welcome-copy">
     <h1 id="welcomeHeading">开始剪辑</h1>
-    <p>导入照片或视频，生成初剪，再到时间线上调整镜头、字幕和配乐。</p>
+    <p>拾镜是一个网页剪辑工具。把手机拍的照片或视频加进来，就可以开始做短片。</p>
     <div class="actions"><button class="primary" id="start">新建剪辑</button><button id="demo">打开示例</button></div>
   </div>
-  <figure class="poster">
-    <img src="./cover.jpg" width="850" height="478" alt="雨后的公交站，一位年轻人望向街道">
-    <figcaption><span>《雨停之前》</span><small>示例短片</small></figcaption>
-  </figure>
+  <dl class="welcome-features" aria-label="拾镜功能">
+    <div><dt>自动初剪</dt><dd>照片按导入顺序成片。也可以输入要求，让拾镜从视频里挑出镜头。</dd></div>
+    <div><dt>时间线编辑</dt><dd>调整镜头顺序、裁切片段，添加字幕和配乐。</dd></div>
+    <div><dt>导出 MP4</dt><dd>预览后选择横屏或竖屏，下载成片。</dd></div>
+  </dl>
 </section>
 <div id="work" hidden>
 <div class="title"><h1 id="projectTitle">新短片</h1><div class="actions title-actions"><button id="undo">撤销</button><button class="primary" id="jumpExport">导出设置</button></div></div>

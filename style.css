@@ -60,7 +60,7 @@ header nav select:empty, body:has(#work[hidden]) #new { display: none; }
 main { max-width: 1490px; margin: auto; padding: 34px max(4vw, 16px) 72px; }
 #welcome {
   display: grid;
-  grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(38px, 7vw, 110px);
   padding-block: clamp(50px, 9vw, 126px) 46px;
@@ -75,10 +75,10 @@ main { max-width: 1490px; margin: auto; padding: 34px max(4vw, 16px) 72px; }
 }
 .welcome-copy p { max-width: 350px; font-size: 16px; color: var(--soft); line-height: 1.9; margin: 0 0 28px; }
 .welcome-copy button { min-height: 46px; padding-inline: 20px; }
-.poster { margin: 0; min-width: 0; border-bottom: 1px solid var(--line); }
-.poster img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 5px; }
-.poster figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 47px; }
-.poster figcaption span { font-size: 14px; font-weight: 650; }
+.welcome-features { margin: 0; min-width: 0; border-top: 2px solid var(--accent); }
+.welcome-features > div { padding: 22px 0; border-bottom: 1px solid var(--line); }
+.welcome-features dt { font-size: 18px; font-weight: 700; }
+.welcome-features dd { margin: 7px 0 0; color: var(--soft); font-size: 15px; line-height: 1.65; }
 
 button, .upload, select, input, textarea { font: inherit; font-size: 14px; }
 button, .upload, select {
@@ -228,7 +228,7 @@ dialog .heading { position: sticky; top: -1px; background: var(--surface); z-ind
   #welcome { grid-template-columns: minmax(0, 1fr); gap: 33px; padding-block: 23px 0; }
   .welcome-copy h1 { font-size: clamp(48px, 12vw, 72px); margin-bottom: 13px; }
   .welcome-copy p { font-size: 15px; margin-bottom: 18px; }
-  .poster img { aspect-ratio: 16 / 9; }
+  .welcome-features > div { padding: 15px 0; }
   main:has(#work:not([hidden])) { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
   .title { align-items: center; gap: 10px; margin-bottom: 14px; }
   .title-actions { gap: 5px; }
