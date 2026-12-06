@@ -34,6 +34,11 @@ $("mobileWorkNav").onclick=event=>{
   const pane=event.target.closest("[data-work-tab]")?.dataset.workTab;
   if(pane)switchPane(pane,true);
 };
+$("jumpExport").onclick=()=>{
+  switchPane("export");
+  $("aspect").closest("[data-work-pane]").scrollIntoView({block:"start"});
+  $("aspect").focus({preventScroll:true});
+};
 $("tutorial").onclick=()=>$("tutorialDialog").showModal();
 $("closeTutorial").onclick=()=>$("tutorialDialog").close();
 $("tutorialDialog").onclick=event=>{
@@ -48,6 +53,9 @@ $("tutorialDialog").onclick=event=>{
   }
   const pane=$(target).closest("[data-work-pane]");
   if(pane)switchPane(pane.dataset.workPane);
+  for(let parent=$(target).parentElement;parent;parent=parent.parentElement){
+    if(parent instanceof HTMLDetailsElement)parent.open=true;
+  }
   $(target).scrollIntoView({block:"center"});
   if($(target).tagName==="BUTTON") $(target).focus({preventScroll:true});
 };
@@ -230,7 +238,7 @@ function draw(p,initial=false) {
   $("welcome").hidden=true;$("work").hidden=false;
   if(initial || was!==p.id)switchPane(p.shots.length?"edit":"materials",true);
   $("projectTitle").textContent=p.assets[0]?.name.replace(/\.[a-z0-9]+$/i,"") || "新短片";
-  $("assetSummary").textContent=p.assets.length?p.assets.length+" 个素材 · "+p.candidates.length+" 个候选片段":"支持视频和 JPG、PNG、WebP、HEIC 照片。首次只添加照片会自动粗剪。";
+  $("assetSummary").textContent=p.assets.length?p.assets.length+" 个素材 · "+p.candidates.length+" 个候选片段":"添加照片或视频。首次仅添加照片时会自动初剪。";
   $("assets").innerHTML=p.assets.map(a=>'<div class="asset">'+esc(a.name)+' <span>· '+sec(a.duration)+(a.audio?" · 有原声":" · 无音轨")+'</span>'+(a.speech.length?'<details><summary>校对台词字幕</summary>'+a.speech.map((line,i)=>'<label class="caption">'+sec(line.start)+' – '+sec(line.end)+'<input id="cap'+a.id+i+'" value="'+esc(line.text)+'"><button data-cap="'+a.id+'" data-index="'+i+'">保存</button></label>').join("")+'</details>':'')+'</div>').join("");
   if(initial || was!==p.id || !$("intent").value)$("intent").value=p.intent;
   $("total").textContent="共 "+sec(durationOf(p));
@@ -247,9 +255,9 @@ function draw(p,initial=false) {
     ? narrations+" 段讲解 · "+cutaways+" 段跟随讲解的展示画面"
     : narrations+" 段讲解 · 暂无展示画面";
   $("clearMusic").hidden=!p.music;
-  $("musicName").textContent=p.music?.name || "选择模板可使用内置配乐，也可以导入自己的音乐。";
+  $("musicName").textContent=p.music?.name || "未添加配乐";
   drawMusicSettings(p);
-  $("lutName").textContent=p.lut?.name || "可导入 .cube 文件。镜头的暖色和黑白预设在时间线内设置。";
+  $("lutName").textContent=p.lut?.name || "未导入 LUT";
   $("clearLut").hidden=!p.lut;
   $("beatList").innerHTML=(p.markers || []).map(second=>
     '<button data-beat="'+second+'" title="移除此踩点">'+sec(second)+' ×</button>').join("");
@@ -257,9 +265,21 @@ function draw(p,initial=false) {
   $("addVideoLayer").disabled=!p.candidates.length;
   $("downloadTemplate").disabled=!p.shots.length;
   drawLayers(p);
+  const openClips=new Set(was===p.id?Array.from($("shots").querySelectorAll(".clip[open]"),row=>row.dataset.clip):[]);
   $("shots").innerHTML=p.shots.map((s,i)=>{const c=clips.get(s.cid),tag=c.tags.find(t=>t.score>.15);
-    return '<article class="clip"><div class="cliphead"><img class="thumb" alt="候选片段代表帧" src="'+media(c.id+".jpg")+'"><div><div class="cliptitle">'+(i+1)+'. '+esc(c.name)+(s.locked?" · 已锁定":"")+'</div><p>原片 '+sec(s.start)+' – '+sec(s.end)+' · '+esc(s.reason)+'</p>'+(c.words?'<p>台词 · '+esc(c.words)+'</p>':'')+(tag?'<p>声音候选 · '+esc(soundNames[tag.name]||tag.name)+'</p>':'')+'</div></div><div class="cliptools">'+buttons(i,s)+'</div><details><summary>裁切入出点</summary><div class="trim"><label>入点 <input type="number" step=".01" id="in'+i+'" value="'+s.start+'"></label><label>出点 <input type="number" step=".01" id="out'+i+'" value="'+s.end+'"></label><button data-i="'+i+'" data-cmd="trim" '+(s.locked?"disabled":"")+'>保存裁切</button></div></details>'+appearance(i,s,c)+'</article>';
-  }).join("") || '<p class="muted">生成粗剪后，在这里预览、锁定或替换单个镜头。</p>';
+    const rowKey=`${i}:${c.id}`;
+    return `<details class="clip" data-clip="${esc(rowKey)}"${openClips.has(rowKey)?" open":""}><summary class="cliphead">
+      <img class="thumb" alt="" loading="lazy" src="${media(c.id+".jpg")}">
+      <span class="clip-description"><strong class="cliptitle">${i+1}. ${esc(c.name)}${s.locked?" · 已锁定":""}</strong>
+      <small>${sec(s.start)} – ${sec(s.end)}</small></span></summary>
+      <div class="clip-content"><div class="cliptools">${buttons(i,s)}</div>
+      <details><summary>裁切入出点</summary><div class="trim">
+      <label>入点 <input type="number" step=".01" id="in${i}" value="${s.start}"></label>
+      <label>出点 <input type="number" step=".01" id="out${i}" value="${s.end}"></label>
+      <button data-i="${i}" data-cmd="trim" ${s.locked?"disabled":""}>保存裁切</button></div></details>
+      ${appearance(i,s,c)}<details><summary>片段信息</summary><p>${esc(s.reason)}</p>
+      ${c.words?`<p>台词 · ${esc(c.words)}</p>`:""}${tag?`<p>声音 · ${esc(soundNames[tag.name]||tag.name)}</p>`:""}</details></div></details>`;
+  }).join("") || '<p class="muted">时间线为空，可从素材生成初剪。</p>';
   showCandidates("results",p.candidates.map(c=>c.id));
   resetPreview(); $("exported").replaceChildren();
   if(p.lastExport)showExportActions(media(p.lastExport.name),p.lastExport.revision===p.revision);
