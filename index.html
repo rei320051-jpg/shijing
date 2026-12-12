@@ -1,11 +1,11 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f3f0e9"><meta name="shijing-api" content="https://shijing-321681-12-1498376382.sh.run.tcloudbase.com"><title>拾镜 · 剪辑工作台</title><link rel="stylesheet" href="./style.css?v=1.14"><script defer src="./app.js?v=1.13"></script></head>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f3f0e9"><meta name="shijing-api" content="https://shijing-321681-12-1498376382.sh.run.tcloudbase.com"><title>拾镜 · 剪辑工作台</title><link rel="stylesheet" href="./style.css?v=2.1"><script defer src="./app.js?v=2.1"></script><script defer src="./player.js?v=2.1"></script><script defer src="./library.js?v=2.1"></script><script defer src="./studio.js?v=2.1"></script><link rel="stylesheet" media="(max-width:760px)" href="./mobile.css?v=2.1"><script defer src="./mobile.js?v=2.1"></script></head>
 <body><header><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>拾镜</a><nav><select id="projects" aria-label="切换当前浏览器的项目"></select><button id="new">新项目</button><button id="tutorial">使用帮助</button></nav></header>
 <main>
 <section id="welcome" aria-labelledby="welcomeHeading">
   <div class="welcome-copy">
     <h1 id="welcomeHeading">开始剪辑</h1>
-    <p>拾镜是一个网页剪辑工具。把手机拍的照片或视频加进来，就可以开始做短片。</p>
-    <div class="actions"><button class="primary" id="start">新建剪辑</button><button id="demo">打开示例</button></div>
+    <p>写下想讲的故事，从照片和视频里选出镜头。同一段经历，也可以有不同的讲法。</p>
+    <div class="actions"><button class="primary" id="start">开始创作</button><button id="resume" hidden>继续编辑</button><button id="demo">体验示例</button></div>
   </div>
   <dl class="welcome-features" aria-label="拾镜功能">
     <div><dt>自动初剪</dt><dd>照片按导入顺序成片。也可以输入要求，让拾镜从视频里挑出镜头。</dd></div>
@@ -14,7 +14,24 @@
   </dl>
 </section>
 <div id="work" hidden>
-<div class="title"><h1 id="projectTitle">新短片</h1><div class="actions title-actions"><button id="undo">撤销</button><button class="primary" id="jumpExport">导出设置</button></div></div>
+<div class="title"><button class="phoneOnly" id="phoneHome" aria-label="返回首页"></button><h1 id="projectTitle">新短片</h1><button class="phoneOnly" id="phoneMenu" aria-label="项目与版本设置"></button><div class="actions title-actions"><small id="savedState" role="status"></small><button id="expert">专业模式</button><button id="undo">撤销</button><button id="redo">重做</button><button class="primary" id="jumpExport">导出设置</button></div></div>
+<div class="actions cut-toolbar">
+  <label for="cutSelect">剪辑版本</label><select id="cutSelect"></select>
+  <button id="saveCut">保存为另一版</button><button id="renameCut">重命名</button><button id="compare">对比版本</button>
+</div>
+<dialog id="phoneSheet" aria-label="项目与版本设置"><div class="heading"><h2>项目与版本</h2><button>完成</button></div><div id="sheetActions"></div></dialog>
+<dialog id="compareDialog" aria-label="版本对比">
+<div class="heading"><h2>版本对比</h2><button id="closeCompare">关闭</button></div>
+<div class="actions"><select id="otherCut" aria-label="对照版本"></select><button id="sync" class="primary">同步预览</button><span id="compareHint" role="status"></span></div>
+<div class="compareGrid"><div id="leftCut"></div><div id="rightCut"></div></div></dialog>
+<dialog id="cutDialog" aria-labelledby="cutDialogTitle">
+  <form id="cutForm">
+    <div class="heading"><h2 id="cutDialogTitle">保存为另一版</h2></div>
+    <label for="cutName">版本名称</label><input id="cutName" maxlength="40" required>
+    <label id="copyCutLabel"><input id="copyCut" type="checkbox" checked> 复制当前时间线和剪辑设置</label>
+    <div class="actions"><button class="primary" type="submit">保存</button><button id="closeCut" type="button">取消</button></div>
+  </form>
+</dialog>
 <div id="mobileWorkNav" role="navigation" aria-label="剪辑工作区">
   <button type="button" data-work-tab="materials" aria-current="true">素材</button>
   <button type="button" data-work-tab="edit">剪辑</button>
@@ -22,11 +39,14 @@
 </div>
 <div class="columns"><section class="left" data-work-pane="materials" aria-label="素材和初剪">
 <div class="panel"><div class="heading"><h2>素材库</h2><label class="upload" for="files">＋ 添加素材</label><input type="file" id="files" multiple accept="video/*,image/jpeg,image/png,image/webp,image/heic,image/heif,.mov,.mkv,.webm,.heic,.heif"></div><p id="assetSummary" class="muted"></p><div id="assets"></div><details id="library"><summary>查找原片</summary><div class="inputrow"><input id="search" placeholder="画面、台词或声音" aria-label="搜索片段"><button id="find">搜索</button></div><div class="results" id="results"></div></details></div>
-<div class="panel"><div class="heading"><h2>初剪</h2></div><label for="intent">剪辑要求 <small>可留空</small></label><textarea id="intent" placeholder="例如：开头用远景，保留结尾的台词"></textarea><div class="inputrow"><label for="duration">目标时长</label><input id="duration" type="number" value="30" min="1" max="120"><span>秒</span><button class="primary" id="plan">本地粗剪</button></div><details class="extra-tools"><summary>AI粗剪</summary><p class="muted">会发送剪辑要求、候选帧、声音标签、台词和时间码。原视频保存在工作站。</p><button id="cloudPlan">AI粗剪</button></details></div>
+<div class="panel"><div class="heading"><h2>初剪</h2></div><label for="intent">剪辑要求 <small>可留空</small></label><textarea id="intent" placeholder="例如：开头用远景，保留结尾的台词"></textarea><div class="inputrow"><label for="duration">目标时长</label><input id="duration" type="number" value="30" min="1" max="120"><span>秒</span><button class="primary" id="plan">本地粗剪</button></div><div class="actions studioActions"><button id="outline">分段规划</button><button id="variants">生成三版</button></div>
+<div id="storyBoard" hidden><div id="beats"></div><div class="actions"><button id="addBeatRow">＋ 段落</button><button id="compose" class="primary">按方案剪辑</button></div></div>
+<p class="muted">生成三版会新增宣传、回忆和幕后版本，保留当前剪辑。</p>
+<details class="extra-tools"><summary>AI粗剪</summary><p class="muted">会发送剪辑要求、候选帧、声音标签、台词和时间码。原视频保存在工作站。</p><div class="actions"><button id="cloudPlan">AI粗剪</button><button id="director">AI 分段规划</button></div><p class="muted">AI 分段规划只发送剪辑要求、目标时长和当前分段草案，可修改要求后再次规划。</p></details></div>
 <details class="panel tool-panel" id="musicTools">
   <summary>配乐与节奏</summary><div class="tool-content">
   <div class="actions"><label class="upload" for="musicFile">＋ 导入配乐</label><input id="musicFile" type="file" accept="audio/*,.m4a,.mp3,.wav,.flac,.ogg"></div>
-  <p id="musicName" class="muted"></p>
+  <button id="suggestScore"></button><p id="musicName" class="muted"></p>
   <div class="actions">
     <button id="calm">舒缓回顾</button><button id="fast">节奏快剪</button>
     <button id="clearMusic" hidden>移除配乐</button>
@@ -57,16 +77,21 @@
 <details class="panel tool-panel"><summary>口播与手动调整</summary><div class="tool-content">
   <div class="actions"><button id="speech">口播粗剪</button><button id="narration">讲解＋展示</button></div>
   <p id="narrationSummary" class="muted" hidden></p>
-  <div class="inputrow"><input id="instruction" placeholder="例如：开头短一点，结尾别动" aria-label="修改要求"><button id="refine">应用</button></div>
 </div></details></section>
-<section class="right" aria-label="剪辑预览与导出"><div data-work-pane="edit"><div class="panel preview"><div class="heading"><h2>预览</h2><span id="playing" class="muted"></span></div><div class="screen"><video id="viewer" playsinline controls preload="metadata"></video><span id="emptyScreen">添加素材后可预览画面</span></div><div class="playerbar"><button id="play">▶ 连播时间线</button><span class="muted" id="total"></span></div></div>
+<section class="right" aria-label="剪辑预览与导出"><div data-work-pane="edit"><div class="panel preview"><div class="heading"><h2>预览</h2><span id="playing" class="muted"></span></div><div class="screen"><video id="viewer" playsinline controls preload="metadata"></video><span id="emptyScreen">添加素材后可预览画面</span></div><div class="playerbar"><button id="play">▶ 连播时间线</button><span class="muted" id="total"></span><span id="phoneHistory" class="phoneOnly"></span></div></div>
 <section class="panel timeline" aria-labelledby="timelineHeading">
   <div class="heading"><h2 id="timelineHeading">时间线</h2><span id="count" class="muted"></span></div>
+  <div class="phoneOnly" id="phoneVersion"></div><div id="phoneStrip" class="phoneOnly"></div>
+  <div class="inputrow"><input id="instruction" placeholder="开头短一点，或第2个镜头缩短0.5秒" aria-label="修改要求"><button id="refine">应用</button></div>
+  <div id="conversation" aria-live="polite"></div>
+  <div class="actions studioActions"><button id="inspect">检查剪辑</button><small class="muted">台词、声音、相似画面与画质</small></div><div id="audit"></div>
+  <div id="filmstrip" aria-label="拖动镜头调序"></div>
+  <details id="intentChecks" hidden><summary>核对创作要求</summary><ul id="intentReview"></ul></details>
   <div class="actions timeline-actions"><button id="addVideoLayer">＋ 叠加画面</button><button id="addCaptionLayer">＋ 字幕</button></div>
   <div id="layers"></div>
   <div id="shots"></div>
 </section>
-<details class="panel tool-panel"><summary>调色与示波器</summary><div class="tool-content">
+<details class="panel tool-panel advanced"><summary>调色与示波器</summary><div class="tool-content">
   <div class="actions"><label class="upload" for="lutFile">＋ 导入 3D LUT</label><input id="lutFile" type="file" accept=".cube"></div>
   <div class="actions"><span id="lutName" class="muted"></span><button id="clearLut" hidden>移除 LUT</button></div>
   <details id="scope"><summary>示波器</summary>
@@ -76,7 +101,10 @@
   </details>
 </div></details>
 </div><div data-work-pane="export">
-<div class="panel"><div class="heading"><h2>导出成片</h2></div><div class="actions"><select id="aspect" aria-label="成片比例"><option value="portrait">竖屏 9∶16</option><option value="wide">横屏 16∶9</option></select><select id="resolution" aria-label="输出分辨率"><option value="720">720p</option><option value="1080">1080p</option></select><label><input type="checkbox" id="captions" checked> 包含识别字幕</label><button class="primary" id="export">导出 MP4 ↗</button></div><div id="exported" class="actions"></div></div>
+<div class="panel"><div class="heading"><h2>导出成片</h2></div><div class="actions"><select id="aspect" aria-label="成片比例"><option value="portrait">竖屏 9∶16</option><option value="wide">横屏 16∶9</option></select><select id="resolution" aria-label="输出分辨率"><option value="720">720p</option><option value="1080">1080p</option></select><label><input type="checkbox" id="captions" checked> 包含识别字幕</label><button class="primary" id="export">导出 MP4 ↗</button></div><div id="exported" class="actions"></div>
+<details id="coverTools"><summary>制作封面</summary><label>标题<input id="coverTitle" maxlength="32"></label>
+<div class="actions"><select id="coverShot" aria-label="封面镜头"></select><button id="coverDownload">下载封面</button></div>
+<canvas id="coverCanvas" width="1280" height="720"></canvas></details></div>
 <details class="project-actions"><summary>项目管理</summary>
   <div class="actions"><label><input id="touchFeedback" type="checkbox"> 演示时显示点击位置</label>
   <button id="discard">删除当前项目与素材副本</button></div>
@@ -84,7 +112,7 @@
 </main><div id="notice" role="status" aria-live="polite" hidden></div>
 <dialog id="tutorialDialog" aria-labelledby="tutorialHeading">
   <div class="heading"><h2 id="tutorialHeading">拾镜使用教程</h2><button id="closeTutorial">关闭</button></div>
-  <div class="actions"><button id="tutorialDemo">打开示例项目</button></div>
+  <div class="actions"><button id="tutorialDemo">体验示例项目</button></div>
   <details open><summary>用照片做一条短片</summary>
     <ol><li>创建项目，按想要的顺序一次添加照片，等自动粗剪完成。</li>
       <li>打开「舒缓回顾」或「节奏快剪」，可以用内置配乐，也可以导入后裁切自己的配乐。</li>

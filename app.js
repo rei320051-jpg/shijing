@@ -18,6 +18,7 @@ function fetchAPI(path, options={}){
   return fetch(new URL(path,apiOrigin),{...options,headers,credentials:"omit"});
 }
 let project, clips = new Map(), replacing = 0, busy = false, messageTimer, playback = 0, renderedPreview, layerDraft;
+let cutMode, reviewQuery = "";
 const saved = () => JSON.parse(localStorage.getItem("shijing-projects") || "{}");
 const mobileLayout = matchMedia("(max-width: 760px)");
 function switchPane(name, scroll=false){
@@ -44,6 +45,7 @@ $("closeTutorial").onclick=()=>$("tutorialDialog").close();
 $("tutorialDialog").onclick=event=>{
   const target=event.target.closest("[data-tutorial-jump]")?.dataset.tutorialJump;
   if(!target)return;
+  if(document.body.classList.contains("simple"))setExpert(true);
   $("tutorialDialog").close();
   if($("work").hidden){
     $("start").focus();
@@ -94,7 +96,7 @@ async function task(label,fn) {
   if (busy) return;
   busy=true; document.body.setAttribute("aria-busy","true"); notice(label,true);
   try { await fn(); $("notice").hidden=true; }
-  catch(e){ notice(e.message || "操作失败，请重试"); }
+  catch(e){ notice(e.message || "操作失败，请重试"); if($("compareDialog").open)$("compareHint").textContent=e.message; }
   finally { busy=false; document.body.removeAttribute("aria-busy"); }
 }
 async function request(url,body,method) {
@@ -103,19 +105,29 @@ async function request(url,body,method) {
   if (body instanceof FormData) options.body=body;
   else if(body!==undefined){options.headers["Content-Type"]="application/json";options.body=JSON.stringify(body);}
   let r;
+  const started=Date.now();
+  let timer;
+  if(!apiOrigin && url.endsWith("/export"))timer=setInterval(async()=>{
+    try{progressHint(await (await fetchAPI(api("/progress"))).json(),started);}catch{}
+  },900);
   try { r=await fetchAPI(url,options); }
   catch { throw Error(networkError); }
+  finally{clearInterval(timer);}
   const data=await r.json().catch(()=>null);
   if(!r.ok || !data) throw Error(data?.error || "工作站暂时无法响应，请重试");
   return r.status===202?waitForCloudJob(data.job):data;
 }
 async function waitForCloudJob(job){
+  const key="shijing-job:"+job, started=Date.now();
+  localStorage.setItem(key,project?.id||"");
   for(let count=0;count<600;count++){
     await new Promise(resolve=>setTimeout(resolve,1400));
     let response;
     try { response=await fetchAPI("/api/cloud-jobs/"+encodeURIComponent(job)); }
     catch { continue; }
-    if(response.status===202 || [502,503,504].includes(response.status))continue;
+    if([502,503,504].includes(response.status))continue;
+    if(response.status===202){progressHint(await response.json(),started);continue;}
+    localStorage.removeItem(key);
     const result=await response.json().catch(()=>null);
     if(!response.ok || !result)throw Error(result?.error || "云端任务未能完成");
     return result;
@@ -134,39 +146,6 @@ function mediaURL(path){
   if(project.mediaAccess)url.searchParams.set("access",project.mediaAccess);
   return apiOrigin ? url.href : url.pathname+url.search;
 }
-function stopPlayer() {
-  playback++; const v=$("viewer"); v.pause(); v.ontimeupdate=null; v.onended=null; v.onloadedmetadata=null;
-}
-function playClip(s, next, label) {
-  $("musicPlayer").pause();
-  stopPlayer(); const token=playback, v=$("viewer"), c=clips.get(s.cid);
-  $("emptyScreen").hidden=true; $("playing").textContent=label;
-  v.muted=!!s.mute;
-  let finished=false;
-  const finish=()=>{if(finished || token!==playback)return;finished=true;v.pause();if(next)next();};
-  v.onended=finish;
-  v.ontimeupdate=()=>{if(token===playback && v.currentTime>=s.end-.035)finish();};
-  v.onloadedmetadata=async()=>{if(token!==playback)return;v.currentTime=s.start;try{await v.play();}catch{if(token===playback)notice("点预览区的播放键继续");}};
-  v.src=media(c.asset+".mp4"); v.load();
-}
-function playIndex(i,sequence=false) {
-  const s=project.shots[i];if(!s)return;
-  playClip(s,sequence && i+1<project.shots.length?()=>playIndex(i+1,true):null,"镜头 "+(i+1));
-}
-function resetPreview() {
-  stopPlayer(); const v=$("viewer");v.removeAttribute("src");v.removeAttribute("poster");v.load();
-  $("emptyScreen").hidden=false;$("playing").textContent="";
-  v.parentElement.style.removeProperty("--preview-ratio");
-}
-$("viewer").addEventListener("loadedmetadata",()=>{
-  const v=$("viewer");
-  if(v.videoHeight>0)v.parentElement.style.setProperty("--preview-ratio",v.videoWidth+" / "+v.videoHeight);
-});
-$("viewer").addEventListener("error",()=>{
-  if(!$("viewer").getAttribute("src"))return;
-  $("emptyScreen").textContent="预览加载失败，请重试，或在「导出」中下载成片播放";
-  $("emptyScreen").hidden=false;
-});
 function buttons(i,s) {
   const tags=[["watch","预览"],["transform","关键帧"],["align_end","片尾对齐"],["lock",s.locked?"解锁":"锁定"],["replace","替换"],["mute",s.mute?"恢复原声":"静音"],["up","上移"],["down","下移"],["remove","移除"]];
   return tags.map(([cmd,label])=>'<button data-i="'+i+'" data-cmd="'+cmd+'" '+(s.locked && !["watch","lock"].includes(cmd) || cmd==="up" && (i===0||project.shots[i-1]?.locked) || cmd==="down" && (i===project.shots.length-1||project.shots[i+1]?.locked)?"disabled":"")+'>'+label+'</button>').join("");
@@ -183,7 +162,7 @@ const options=(values,selected)=>Object.entries(values).map(([value,label])=>
   '<option value="'+value+'"'+(value===selected?" selected":"")+'>'+label+'</option>').join("");
 function appearance(i,s,c) {
   const disabled=s.locked?"disabled":"";
-  return '<details><summary>变速与效果</summary><div class="parameter-grid">'+
+  return '<details class="advanced"><summary>变速与效果</summary><div class="parameter-grid">'+
     '<label>播放速度<select id="speed'+i+'" '+(c.kind==="photo"?"disabled":disabled)+'>'+options(c.kind==="photo"?{normal:"原速"}:speeds,s.speed||"normal")+'</select></label>'+
     '<label>特效<select id="effect'+i+'" '+disabled+'>'+options(effects,s.effect||"none")+'</select></label>'+
     '<label>特效强度（%）<input id="intensity'+i+'" type="number" min="0" max="100" value="'+(s.intensity??50)+'" '+disabled+'></label>'+
@@ -234,13 +213,16 @@ function drawLayers(p) {
 }
 const soundNames={Applause:"掌声",Clapping:"鼓掌",Speech:"说话",Music:"音乐",Cheering:"欢呼",Singing:"歌声"};
 function draw(p,initial=false) {
-  const was=project?.id;project=p;clips=new Map(p.candidates.map(c=>[c.id,c]));remember();
+  const was=project?.id, changedCut=project?.activeCut!==p.activeCut;
+  project=p;clips=new Map(p.candidates.map(c=>[c.id,c]));remember();
   $("welcome").hidden=true;$("work").hidden=false;
-  if(initial || was!==p.id)switchPane(p.shots.length?"edit":"materials",true);
+  if(initial || was!==p.id || changedCut)switchPane(p.shots.length?"edit":"materials",true);
   $("projectTitle").textContent=p.assets[0]?.name.replace(/\.[a-z0-9]+$/i,"") || "新短片";
   $("assetSummary").textContent=p.assets.length?p.assets.length+" 个素材 · "+p.candidates.length+" 个候选片段":"添加照片或视频。首次仅添加照片时会自动初剪。";
   $("assets").innerHTML=p.assets.map(a=>'<div class="asset">'+esc(a.name)+' <span>· '+sec(a.duration)+(a.audio?" · 有原声":" · 无音轨")+'</span>'+(a.speech.length?'<details><summary>校对台词字幕</summary>'+a.speech.map((line,i)=>'<label class="caption">'+sec(line.start)+' – '+sec(line.end)+'<input id="cap'+a.id+i+'" value="'+esc(line.text)+'"><button data-cap="'+a.id+'" data-index="'+i+'">保存</button></label>').join("")+'</details>':'')+'</div>').join("");
-  if(initial || was!==p.id || !$("intent").value)$("intent").value=p.intent;
+  if(initial || was!==p.id || changedCut || !$("intent").value)$("intent").value=p.intent;
+  $("cutSelect").replaceChildren(...p.cuts.map(cut=>new Option(cut.name,cut.id,false,cut.id===p.activeCut)));
+  drawIntentReview(p);
   $("total").textContent="共 "+sec(durationOf(p));
   $("count").textContent=p.shots.length+" 个镜头";$("undo").disabled=!p.canUndo;
   for (const id of ["play","refine","export"])$(id).disabled=!p.shots.length;
@@ -265,7 +247,7 @@ function draw(p,initial=false) {
   $("addVideoLayer").disabled=!p.candidates.length;
   $("downloadTemplate").disabled=!p.shots.length;
   drawLayers(p);
-  const openClips=new Set(was===p.id?Array.from($("shots").querySelectorAll(".clip[open]"),row=>row.dataset.clip):[]);
+  const openClips=new Set(was===p.id && !changedCut?Array.from($("shots").querySelectorAll(".clip[open]"),row=>row.dataset.clip):[]);
   $("shots").innerHTML=p.shots.map((s,i)=>{const c=clips.get(s.cid),tag=c.tags.find(t=>t.score>.15);
     const rowKey=`${i}:${c.id}`;
     return `<details class="clip" data-clip="${esc(rowKey)}"${openClips.has(rowKey)?" open":""}><summary class="cliphead">
@@ -280,73 +262,86 @@ function draw(p,initial=false) {
       ${appearance(i,s,c)}<details><summary>片段信息</summary><p>${esc(s.reason)}</p>
       ${c.words?`<p>台词 · ${esc(c.words)}</p>`:""}${tag?`<p>声音 · ${esc(soundNames[tag.name]||tag.name)}</p>`:""}</details></div></details>`;
   }).join("") || '<p class="muted">时间线为空，可从素材生成初剪。</p>';
+  drawStudio(p,initial || changedCut || was!==p.id);
   showCandidates("results",p.candidates.map(c=>c.id));
   resetPreview(); $("exported").replaceChildren();
   if(p.lastExport)showExportActions(media(p.lastExport.name),p.lastExport.revision===p.revision);
   if (p.shots.length){$("viewer").poster=media(p.shots[0].cid+".jpg");$("emptyScreen").textContent=needsRender()?"点击下方预览成片":"点击下方连播时间线";}else{$("emptyScreen").textContent="添加素材后可预览画面";}
 }
 function showCandidates(where,ids) {
-  const replacingMode=where==="alternatives";
+  const replacingMode=where==="alternatives" && replacing!==null;
   $(where).innerHTML=ids.map(id=>{const c=clips.get(id);return '<div class="candidate"><img alt="" src="'+media(id+".jpg")+'" loading="lazy"><div>'+esc(c.name)+'<br><small>'+sec(c.start)+' – '+sec(c.end)+'</small></div><button data-prev="'+id+'">看原片</button><button data-use="'+id+'">'+(replacingMode?"替换":"加入")+'</button></div>';}).join("") || '<p class="muted">暂无候选片段</p>';
 }
 async function edit(data) {
-  draw(await request(api("/edit"),data));
-  if(["plan","cloud_plan","rhythm","speech","narration"].includes(data.mode))switchPane("edit",true);
+  const updated=await request(api("/edit"),data);
+  const planned=["plan","cloud_plan","story","rhythm","speech","narration"].includes(data.mode);
+  if(data.mode==="refine")$("instruction").value="";
+  if(["story","plan","cloud_plan","undo","redo"].includes(data.mode))drawBeats(updated.beats);
+  if(planned || ["undo","redo"].includes(data.mode))$("intent").value=updated.intent;
+  draw(updated);
+  if(planned){
+    $("intentChecks").open=!!updated.intentReview.length;
+    switchPane("edit",true);
+  }
 }
+function drawIntentReview(p){
+  $("intentChecks").hidden=!p.intentReview.length;
+  $("intentReview").innerHTML=p.intentReview.map(({text,note,index},i)=>{
+    const shot=p.shots[index], source=shot && clips.get(shot.cid);
+    return '<li><strong>'+esc(text)+'</strong><small>'+esc(note)+'</small>'+
+      (source?'<small>镜头 '+(index+1)+' · '+esc(source.name)+' · '+sec(shot.start)+' – '+sec(shot.end)+'</small>':'')+
+      '<div class="actions">'+(source?'<button data-review="'+i+'" data-action="watch">试听原片</button>':'')+
+      '<button data-review="'+i+'" data-action="find" '+(shot?.locked?'disabled title="请先解锁镜头"':'')+'>'+
+      (source?'找替换片段':'找原片')+'</button></div></li>';
+  }).join("");
+}
+$("intentReview").onclick=event=>{
+  const button=event.target.closest("[data-review]");
+  if(!button || busy)return;
+  const {text,index}=project.intentReview[button.dataset.review];
+  if(button.dataset.action==="watch"){
+    const shot=project.shots[index];
+    playClip({...shot,mute:false},null,"原片试听");
+    $("viewer").scrollIntoView({block:"center"});
+    return;
+  }
+  openPicker(index,text,text);
+};
+$("cutSelect").onchange=event=>{
+  const id=event.target.value;
+  event.target.value=project.activeCut;
+  task("正在切换版本…",async()=>{
+    draw(await request(api("/cuts"),{mode:"switch",id}));
+    $("instruction").value="";
+  });
+};
+function openCutDialog(mode){
+  if(busy)return;
+  cutMode=mode;
+  const rename=mode==="rename";
+  $("cutDialogTitle").textContent=rename?"重命名版本":"保存为另一版";
+  $("cutName").value=rename?project.cuts.find(cut=>cut.id===project.activeCut).name:"";
+  $("copyCutLabel").hidden=rename;
+  $("copyCut").checked=true;
+  $("cutDialog").showModal();
+}
+$("saveCut").onclick=()=>openCutDialog("create");
+$("renameCut").onclick=()=>openCutDialog("rename");
+$("closeCut").onclick=()=>$("cutDialog").close();
+$("cutForm").onsubmit=event=>{
+  event.preventDefault();
+  const name=$("cutName").value.trim();
+  if(!name)return;
+  const mode=cutMode;
+  $("cutDialog").close();
+  task("正在保存版本…",async()=>{
+    draw(await request(api("/cuts"),{mode,name,copy:$("copyCut").checked}));
+    if(mode==="create")$("instruction").value="";
+  });
+};
 function newProject(demo=false){return task("正在创建项目…",async()=>{draw(await request("/api/projects",{demo}),true);$("instruction").value="";});}
 $("new").onclick=$("start").onclick=()=>newProject();if($("demo"))$("demo").onclick=()=>newProject(true);
 $("projects").onchange=()=>task("正在打开项目…",async()=>draw(await request("/api/"+$("projects").value),true));
-async function uploadRequest(url,options){
-  for(let attempt=0;attempt<3;attempt++){
-    let response;
-    try{response=await fetchAPI(url,options);}
-    catch{
-      if(attempt===2)throw Error(networkError);
-    }
-    if(response && ![502,503,504].includes(response.status)){
-      const result=await response.json().catch(()=>null);
-      if(!response.ok)throw Error(result?.error || "工作站未返回上传结果");
-      if(result)return response.status===202?waitForCloudJob(result.job):result;
-    }
-    if(attempt<2)await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));
-  }
-  throw Error("工作站暂时不可用");
-}
-async function importAsset(file,index,total){
-  if(!file.size)throw Error("文件为空或尚未保存到本机");
-  if(file.size>500*1024*1024)throw Error("单个素材最多 500 MB");
-  const uid=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
-  for(let offset=0;offset<file.size;){
-    const block=file.slice(offset,offset+4*1024*1024);
-    const result=await uploadRequest(api("/chunks/"+uid+"?offset="+offset),{method:"POST",body:block});
-    if(!Number.isInteger(result.offset) || result.offset<=offset || result.offset>file.size){
-      throw Error("上传进度不一致，请重新添加此素材");
-    }
-    offset=result.offset;
-    notice("上传 "+index+"/"+total+" · "+Math.round(offset/file.size*100)+"% · "+file.name,true);
-  }
-  notice("分析 "+index+"/"+total+" · "+file.name,true);
-  draw(await uploadRequest(api("/finish/"+uid),{
-    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:file.name,size:file.size})
-  }));
-}
-$("files").onchange=()=>task("正在读取素材…",async()=>{
-  const files=[...$("files").files];
-  $("files").value="";
-  const firstBatch=project.assets.length===0 && project.shots.length===0;
-  const errors=[];
-  for(const [index,file] of files.entries()){
-    try{await importAsset(file,index+1,files.length);}
-    catch(error){errors.push({name:file.name,message:error.message || "导入失败"});}
-  }
-  if(firstBatch && project.assets.length && project.assets.every(a=>a.kind==="photo") && !project.shots.length){
-    await edit({mode:"plan",query:$("intent").value,target:$("duration").value});
-  }
-  if(errors.length){
-    const {name,message}=errors[0];
-    throw Error((files.length-errors.length)+" 个素材已导入，"+errors.length+" 个失败："+name+"（"+message+"）");
-  }
-});
 $("cloudPlan").onclick=()=>task("AI粗剪中…",()=>edit({mode:"cloud_plan",query:$("intent").value,target:$("duration").value}));
 $("plan").onclick=()=>task("按创作意图检索镜头…",()=>edit({mode:"plan",query:$("intent").value,target:$("duration").value}));
 $("refine").onclick=()=>task("正在应用局部修改…",()=>edit({mode:"refine",query:$("instruction").value}));
@@ -486,7 +481,7 @@ $("play").onclick=()=>{
     const settings=renderSettings();
     const key=JSON.stringify([project.id,project.revision,settings]);
     if (renderedPreview?.key!==key) {
-      const result=await request(api("/export"),{...settings,preview:true});
+      const result=await request(api("/export"),{...settings,preview:true,proxy:true});
       renderedPreview={key,url:mediaURL(result.url)};
     }
     showRendered(renderedPreview.url,"成片预览");
@@ -504,8 +499,7 @@ $("shots").onclick=e=>{
     return task("正在将片尾对齐播放头…",()=>edit({mode:cmd,index:i,second}));
   }
   if(cmd==="replace"){
-    stopPlayer();replacing=i;$("altSearch").value=project.shots[i].query || "";
-    $("picker").showModal();return search("alternatives","altSearch");
+    return openPicker(i,project.shots[i].query || "");
   }
   const args={mode:cmd,index:i};
   if(cmd==="up"||cmd==="down"){args.mode="move";args.to=i+(cmd==="up"?-1:1);}
@@ -738,7 +732,17 @@ $("removeLayer").onclick=()=>{
   }));
   task("正在移除图层…",()=>edit({mode:"layer",id:layerDraft.id,remove:true}));
 };
-function search(panel,input){return task("正在检索…",async()=>{const r=await request(api("/search"),{query:$(input).value});showCandidates(panel,r.ids);});}
+function openPicker(index,query,requirement=""){
+  stopPlayer();
+  replacing=index;
+  reviewQuery=requirement;
+  $("picker").querySelector("h2").textContent=index===null?"查找原片":"替换镜头";
+  $("altSearch").value=query;
+  $("alternatives").replaceChildren();
+  $("picker").showModal();
+  return search("alternatives","altSearch");
+}
+function search(panel,input){return task("正在检索…",async()=>{const r=await request(api("/search"),{query:$(input).value,review:panel==="alternatives" && !!reviewQuery});showCandidates(panel,r.ids);});}
 $("find").onclick=()=>search("results","search");$("altFind").onclick=()=>search("alternatives","altSearch");
 $("picker").addEventListener("close",()=>{const v=$("altPlayer");v.pause();v.onloadedmetadata=null;v.ontimeupdate=null;v.removeAttribute("src");v.load();v.hidden=true;});
 $("close").onclick=()=>$("picker").close();
@@ -750,7 +754,13 @@ for(const panel of ["results","alternatives"])$(panel).onclick=e=>{
     preview.onloadedmetadata=()=>{preview.currentTime=c.start;preview.play().catch(()=>{});};
     preview.load();return;
   }playClip({cid:c.id,start:c.start,end:c.end},null,"原片预览");$("viewer").scrollIntoView({block:"center"});return;}
-  if(b.dataset.use){if(panel==="alternatives")$("picker").close();task("保存镜头…",()=>edit({mode:panel==="alternatives"?"replace":"append",cid:b.dataset.use,index:replacing}));}
+  if(b.dataset.use){
+    const inPicker=panel==="alternatives";
+    const replace=inPicker && replacing!==null;
+    if(inPicker)$("picker").close();
+    task("保存镜头…",()=>edit({mode:replace?"replace":"append",cid:b.dataset.use,index:replace?replacing:0,
+      requirement:inPicker?reviewQuery:""}));
+  }
 };
 function renderSettings() {
   return {aspect:$("aspect").value,resolution:$("resolution").value,captions:$("captions").checked};
@@ -842,6 +852,4 @@ document.querySelector(".brand").onclick=e=>{e.preventDefault();if(busy)return;s
 $("discard").onclick=()=>{if(!project||!confirm("删除本项目的原始素材副本、剪辑记录和已导出的文件？此操作无法撤销。"))return;
   task("删除项目…",async()=>{await request(api("/discard"),{});const items=saved();delete items[project.id];localStorage.setItem("shijing-projects",JSON.stringify(items));localStorage.removeItem("shijing-active");location.replace(homePath);});
 };
-const active=new URLSearchParams(location.search).get("project") || localStorage.getItem("shijing-active");
-if(active)task("恢复项目…",async()=>{draw(await request("/api/"+active),true);});
 

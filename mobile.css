@@ -1,0 +1,115 @@
+/* Keep controls on a single surface. The media query is on the stylesheet link. */
+:root{--paper:#fff;--surface:#fff;--line:#e6e5e1;--ink:#1d201f;--soft:#646964;--accent:#a23724;--edge:clamp(16px,5vw,28px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:#fff}
+body{font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+body :is(button,select,input,textarea,dialog,.upload,.panel,.clip,.thumb,.screen,.candidate img,#intentChecks,.frameTile,.track-rail,.compareGrid video,#emptyScreen,#notice){border-radius:0;box-shadow:none}
+button,.upload,select,.title-actions button,header nav button,.cut-toolbar button,.candidate button,.cliptools button{
+ border:none;background:transparent;padding:0;min-height:44px;font-size:15px;font-weight:500;color:var(--accent)}
+button:not(:disabled):hover,.upload:hover,select:hover{background:transparent}
+button:active,.upload:active{opacity:.62}
+button:disabled{opacity:.38}
+button.primary,button.primary:not(:disabled):hover{background:var(--accent);color:white;padding:0 20px;font-size:16px;font-weight:600}
+select{color:var(--ink);font-size:16px;max-width:100%;text-overflow:ellipsis}
+input:not([type=checkbox],[type=file],[type=range]),textarea{border:0;border-bottom:1px solid #c9ccc7;background:#fafaf8;padding:11px 10px;line-height:1.5;font-size:16px;min-width:0}
+textarea{min-height:106px}
+label,summary,.asset,.auditRow,.cliptitle,.compareRow{font-size:15px}
+small,.muted,#conversation small,.compareGrid small,.clip-description small{font-size:14px;line-height:1.5}
+h2,.tool-panel>summary{font-size:19px;letter-spacing:-.02em;font-weight:650}
+details>summary{padding-block:12px}
+.actions{gap:2px 22px}
+.heading{margin:0 0 8px}
+header{padding:0 var(--edge);min-height:58px}
+body:has(#work:not([hidden])) header{display:none}
+main{padding:0 var(--edge) 72px}
+#welcome{gap:52px;padding:clamp(52px,10vh,96px) 0 24px}
+.welcome-copy h1{font-family:inherit;font-size:clamp(38px,10vw,52px);letter-spacing:-.045em;line-height:1.2;margin-bottom:20px}
+.welcome-copy p{font-size:17px;line-height:1.75;margin:0 0 25px}
+.welcome-copy .actions{gap:0 24px}
+.welcome-copy button{padding-inline:0;font-size:16px}
+.welcome-copy #start{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 20px;min-height:54px;margin-bottom:6px;background:var(--ink)}
+#start::after{content:"→";font-size:24px;font-weight:400}
+.welcome-features{border-top:1px solid var(--ink);counter-reset:feature}
+.welcome-features>div{position:relative;padding:20px 0 20px 45px;counter-increment:feature}
+.welcome-features>div::before{content:counter(feature,decimal-leading-zero);position:absolute;left:0;top:23px;font:14px/1.5 ui-monospace,monospace;color:var(--accent)}
+.welcome-features dt{font-size:18px;font-weight:600}
+.welcome-features dd{font-size:15px;line-height:1.65}
+.phoneOnly{display:flex;align-items:center}
+.title{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:0;margin:0 calc(-1 * var(--edge));padding:0 6px;height:56px;border-bottom:1px solid var(--line);background:white}
+.title h1{font-size:17px;letter-spacing:0;line-height:1.5;text-align:center;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-weight:600}
+.title-actions,.cut-toolbar,.preview>.heading,.timeline>.heading{display:none}
+.phoneOnly svg,#mobileWorkNav svg{width:22px;height:22px}
+.title button,#phoneHistory button{display:grid;place-items:center;color:var(--ink);width:44px}
+#phoneMenu svg{stroke-width:3}
+.panel,#intentChecks{background:transparent;border:0;padding:22px 0;margin:0}
+.panel+.panel,.project-actions,#coverTools,#intentChecks{border-top:1px solid var(--line)}
+.tool-panel{padding:4px 0}
+.preview{background:#141514;color:white;margin:0 calc(-1 * var(--edge));padding:0}
+.screen{width:100%;max-height:42svh}
+.screen video{max-height:42svh;object-fit:contain}
+.screen:has(video[poster]) #emptyScreen{display:none}
+.playerbar{padding:0 6px 0 var(--edge);height:50px;justify-content:flex-start;gap:12px}
+.preview button,.preview button:not(:disabled):hover{background:transparent;color:white;border:0;font-size:15px}
+#phoneHistory{margin-left:auto}
+#phoneHistory button{color:white}
+#phoneHistory svg{height:19px;width:19px}
+.timeline.panel{padding-top:5px;border:0}
+#phoneVersion{justify-content:space-between}
+#cutSelect{font-size:17px;font-weight:600;max-width:66%}
+#phoneStrip{display:block;min-width:0;margin:0 calc(-1 * var(--edge)) 16px}
+#filmstrip{gap:2px;padding:3px var(--edge) 7px;scrollbar-width:thin}
+#filmstrip .frameTile{border:0;color:var(--ink);background:#f4f4f1;flex-basis:108px;padding:0;gap:0}
+.frameTile small{font-size:13px;padding:4px 0;font-variant-numeric:tabular-nums}
+.grab{line-height:1;padding:9px;background:linear-gradient(225deg,#000a,transparent)}
+.timeline .inputrow{gap:0;border-bottom:1px solid var(--line);background:#f7f7f4}
+.timeline #instruction{border:0;background:transparent;padding-left:12px}
+#refine{padding:0 12px;min-width:58px}
+.studioActions{margin:7px 0;gap:0 18px}
+.studioActions small{font-size:13px}
+#intentChecks{padding:0}
+#shots{margin:0}
+#shots .clip{border:0;border-top:1px solid var(--line);background:none;margin:0;padding:0}
+.cliphead{padding:14px 0;gap:14px}
+.clip-content{padding:0 0 16px}
+.cliptools{gap:0 22px}
+.thumb{width:80px;height:50px}
+.asset{padding:14px 0}
+.asset span{display:block;font-size:14px}
+#mobileWorkNav{gap:0;padding:4px 0 calc(4px + env(safe-area-inset-bottom));background:white;border-top:1px solid var(--line)}
+#mobileWorkNav button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-height:54px;background:none;color:var(--soft);font-size:13px}
+#mobileWorkNav button[aria-current=true]{background:none;color:var(--accent);font-weight:600}
+#phoneSheet{margin:auto 0 0;width:100%;max-width:100%;border:0;padding:14px var(--edge) calc(16px + env(safe-area-inset-bottom))}
+#sheetActions{display:grid}
+#sheetActions>*{width:100%;text-align:left;min-height:48px;display:flex;align-items:center;border-top:1px solid var(--line);font-size:16px;color:var(--ink)}
+#sheetActions #savedState{font-size:14px;color:var(--soft)}
+#sheetActions #projects{display:block}
+#export{width:100%;margin:12px 0}
+#exported a{font-size:16px}
+#notice{font-size:15px;bottom:calc(68px + env(safe-area-inset-bottom))}
+@media(max-width:360px){.inputrow{gap:6px}.studioActions small{font-size:12px}.candidate button{font-size:14px}.actions{column-gap:14px}.playerbar{gap:5px}#plan{padding:0 10px}}
+
+
+.mark,.mark::after{border-radius:0}
+#assets .asset{display:flow-root;min-height:82px;font-size:16px;line-height:1.65}
+.asset img{float:left;width:84px;height:54px;object-fit:cover;margin-right:14px}
+.asset details{clear:both}
+.asset span{font-size:14px}
+#outputPreview{width:100%;padding:12px 0 22px;text-align:left;gap:16px;color:var(--ink)}
+#outputPreview img{width:112px;height:68px;object-fit:cover}
+#outputPreview span{min-width:0;overflow-wrap:anywhere}
+#outputPreview small{display:block;margin-top:5px}
+#outputPreview svg{height:18px;width:18px;flex:none;margin-left:auto}
+#outputPreview+.actions{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0}
+#outputPreview+.actions label,#outputPreview+.actions select{border-top:1px solid var(--line);min-height:56px;font-size:16px}
+#outputPreview+.actions select{text-align:right;color:var(--accent)}
+#outputPreview+.actions label:has(input){grid-column:1/-1;display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center}
+#captions{width:19px;height:19px}
+#export{grid-column:1/-1;min-height:50px}
+#mobileWorkNav button[aria-current=true]{box-shadow:inset 0 2px var(--accent)}
+#mobileWorkNav{padding-top:0}
+#phoneHistory button:not(:disabled):hover{color:#fff}
+#filmstrip .frameTile:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#filmstrip .frameTile:focus small{color:var(--accent);font-weight:600}
+#compareDialog{width:100%;max-width:100%;border:none;margin:auto 0 0}
+#compareDialog .compareRow img{border-radius:0}
+#phoneSheet #savedState{display:flex}
+#phoneSheet{max-height:88svh}
+#phoneSheet .heading{top:-14px;padding-top:6px}
